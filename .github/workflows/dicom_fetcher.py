@@ -18,14 +18,12 @@ class DicomFetcherApp:
         self.root.geometry("520x460")
         self.root.resizable(False, False)
         
-        # Modern stil ayarları
         style = ttk.Style()
         style.theme_use('clam')
         
         self.setup_ui()
 
     def setup_ui(self):
-        # Başlık ve Açıklama
         header_frame = ttk.Frame(self.root, padding="15")
         header_frame.pack(fill=tk.X)
         
@@ -35,23 +33,19 @@ class DicomFetcherApp:
         subtitle_lbl = ttk.Label(header_frame, text="Bilgileri girip 'İndirmeyi Başlat' butonuna basınız.", font=("Helvetica", 9))
         subtitle_lbl.pack(anchor=tk.W, pady=(2, 0))
 
-        # Giriş Formu
         form_frame = ttk.LabelFrame(self.root, text=" Hasta ve Çekim Bilgileri ", padding="15")
         form_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=5)
 
-        # 1. Hasta Adı / Protokol No
         ttk.Label(form_frame, text="Hasta Adı / Protokol No:", font=("Helvetica", 10, "bold")).grid(row=0, column=0, sticky=tk.W, pady=6)
         self.ent_patient = ttk.Entry(form_frame, width=32, font=("Helvetica", 10))
         self.ent_patient.grid(row=0, column=1, pady=6, padx=5, sticky=tk.W)
         self.ent_patient.focus()
 
-        # 2. Çekim Tarihi
         ttk.Label(form_frame, text="Çekim Tarihi (GG.AA.YYYY):", font=("Helvetica", 10, "bold")).grid(row=1, column=0, sticky=tk.W, pady=6)
         self.ent_date = ttk.Entry(form_frame, width=32, font=("Helvetica", 10))
         self.ent_date.grid(row=1, column=1, pady=6, padx=5, sticky=tk.W)
-        self.ent_date.insert(0, time.strftime("%d.%m.%Y")) # Varsayılan olarak bugünün tarihi
+        self.ent_date.insert(0, time.strftime("%d.%m.%Y"))
 
-        # 3. İnceleme Tipi (Seçim Kutusu)
         ttk.Label(form_frame, text="İnceleme Tipi:", font=("Helvetica", 10, "bold")).grid(row=2, column=0, sticky=tk.W, pady=6)
         self.combo_modality = ttk.Combobox(form_frame, width=30, font=("Helvetica", 10), state="readonly")
         self.combo_modality['values'] = (
@@ -64,16 +58,14 @@ class DicomFetcherApp:
             "Kranial MR",
             "Diğer"
         )
-        self.combo_modality.current(0) # Varsayılan: Toraks BT
+        self.combo_modality.current(0)
         self.combo_modality.grid(row=2, column=1, pady=6, padx=5, sticky=tk.W)
 
-        # 4. DICOM Viewer Pencere Başlığı
         ttk.Label(form_frame, text="Viewer Pencere Adı:", font=("Helvetica", 9)).grid(row=3, column=0, sticky=tk.W, pady=6)
         self.ent_viewer_title = ttk.Entry(form_frame, width=32, font=("Helvetica", 9))
         self.ent_viewer_title.grid(row=3, column=1, pady=6, padx=5, sticky=tk.W)
-        self.ent_viewer_title.insert(0, "RadiAnt") # Sık kullanılan varsayılan
+        self.ent_viewer_title.insert(0, "RadiAnt")
 
-        # Durum ve İlerleme Çubuğu
         status_frame = ttk.Frame(self.root, padding="15")
         status_frame.pack(fill=tk.X)
 
@@ -83,7 +75,6 @@ class DicomFetcherApp:
         self.progress = ttk.Progressbar(status_frame, mode='indeterminate')
         self.progress.pack(fill=tk.X, pady=(0, 10))
 
-        # Başlat Butonu
         self.btn_start = ttk.Button(status_frame, text="▶ Görüntüleri İndir ve Klasörle", command=self.start_thread)
         self.btn_start.pack(fill=tk.X, ipady=4)
 
@@ -104,7 +95,6 @@ class DicomFetcherApp:
         self.btn_start.config(state=tk.DISABLED)
         self.progress.start(10)
         
-        # Arayüzün donmaması için işlemi arka plan iş parçacığında (Thread) çalıştırıyoruz
         thread = threading.Thread(target=self.run_export_process, args=(patient, date, modality, viewer_title))
         thread.daemon = True
         thread.start()
@@ -142,7 +132,6 @@ class DicomFetcherApp:
 
     def run_export_process(self, patient, date, modality, viewer_title):
         try:
-            # Klasör adını temiz ve organize oluşturma
             clean_patient = "".join(c for c in patient if c.isalnum() or c in (' ', '_', '-')).strip().replace(' ', '_')
             clean_modality = modality.replace(' ', '_').replace('/', '_')
             clean_date = date.replace('.', '-').replace('/', '-')
@@ -153,7 +142,6 @@ class DicomFetcherApp:
 
             self.log_status(f"[-] '{viewer_title}' penceresine odaklanılıyor...", "blue")
 
-            # 1. Viewer Penceresini Bulma
             windows = Desktop(backend="win32").windows()
             viewer_win = None
             for win in windows:
@@ -167,7 +155,6 @@ class DicomFetcherApp:
             viewer_win.set_focus()
             time.sleep(1)
 
-            # 2. Arama Kutusuna Gitme ve Yazma
             self.log_status("[-] Hasta aranıyor...", "blue")
             pyautogui.hotkey('ctrl', 'f')
             time.sleep(0.5)
@@ -178,11 +165,9 @@ class DicomFetcherApp:
             pyautogui.press('enter')
             time.sleep(2.5)
 
-            # 3. İncelemeyi Açma
             pyautogui.press('enter')
             time.sleep(3)
 
-            # 4. Dışa Aktarma (Export) Tetikleme
             self.log_status("[-] Dışa aktarma başlatılıyor...", "blue")
             pyautogui.hotkey('ctrl', 'e')
             time.sleep(1.2)
@@ -192,7 +177,6 @@ class DicomFetcherApp:
             time.sleep(0.5)
             pyautogui.press('enter')
 
-            # 5. Yazmanın Bitmesini Bekleme
             success, count, size_bytes = self.wait_for_files(target_folder)
 
             if success:
@@ -203,8 +187,7 @@ class DicomFetcherApp:
                     f"Görüntüler başarıyla indirildi!\n\n"
                     f"Klasör: {target_folder}\n"
                     f"Kesit Sayısı: {count}\n"
-                    f"Boyut: {size_mb:.1f} MB\n\n"
-                    f"İleri analiz modülüne geçilebilir."
+                    f"Boyut: {size_mb:.1f} MB"
                 )
             else:
                 self.log_status("[!] Dosya yazma zaman aşımına uğradı.", "red")
